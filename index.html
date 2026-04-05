@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ganesh Dai Academy - Scholarship Challenge</title>
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.5/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #1a1a3d, #4b0082);
+            overflow-x: hidden;
+            color: #fff;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: clamp(14px, 2.5vw, 16px);
+        }
+        canvas#stars, canvas#particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            opacity: 0.8;
+        }
+        canvas#particles {
+            z-index: -1;
+            opacity: 0.6;
+        }
+        .sound-toggle-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.7);
+            border: 2px solid #00ffff;
+            border-radius: 50px;
+            padding: 8px 18px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 1100;
+            backdrop-filter: blur(5px);
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+            box-shadow: 0 0 12px cyan;
+        }
+        .sound-toggle-btn:hover { transform: scale(1.05); background: #00ffffaa; color: black; }
+        .screen-flash { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1100; background: transparent; }
+        .flash-green { background: rgba(0, 255, 0, 0.35); animation: flashFade 0.3s ease-out; }
+        .flash-red { background: rgba(255, 0, 0, 0.5); animation: shakeFlash 0.2s ease-in-out; }
+        @keyframes flashFade { 0% { opacity: 0.8; } 100% { opacity: 0; } }
+        @keyframes shakeFlash { 0% { transform: translateX(0px); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } 100% { transform: translateX(0); } }
+        .countdown-overlay {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 5rem;
+            font-weight: bold;
+            color: #ffcc00;
+            text-shadow: 0 0 20px cyan;
+            z-index: 1200;
+            background: rgba(0,0,0,0.6);
+            padding: 20px 40px;
+            border-radius: 60px;
+            pointer-events: none;
+            animation: countPulse 0.6s ease-out;
+        }
+        @keyframes countPulse { 0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; } }
+        .intro {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeOut 1.5s ease 4s forwards;
+        }
+        .intro-text {
+            font-size: clamp(2rem, 8vw, 4rem);
+            font-weight: 900;
+            text-transform: uppercase;
+            background: linear-gradient(45deg, #ff00ff, #00ffff, #ffcc00, #ff00ff);
+            background-size: 400%;
+            -webkit-background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 20px rgba(255, 0, 255, 0.8);
+            animation: zoomPulse 2s ease-in-out infinite, colorShift 6s linear infinite;
+        }
+        .day-one-badge {
+            margin-top: 20px;
+            font-size: clamp(1.2rem, 4vw, 2rem);
+            font-weight: bold;
+            background: linear-gradient(45deg, #ffcc00, #ff6600);
+            -webkit-background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 10px rgba(255,204,0,0.5);
+            letter-spacing: 2px;
+        }
+        @keyframes zoomPulse { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+        @keyframes colorShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        @keyframes fadeOut { to { opacity: 0; visibility: hidden; } }
+        .rules-prompt, .name-prompt, .sound-prompt, .spin-container, .subscribe-prompt, .topic-prompt {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.5s ease;
+        }
+        .rules-prompt.show, .name-prompt.show, .sound-prompt.show, .spin-container.show, .subscribe-prompt.show, .topic-prompt.show { opacity: 1; visibility: visible; }
+        .rules-container, .name-container, .sound-container, .spin-content, .subscribe-container, .topic-container {
+            background: linear-gradient(135deg, rgba(255, 0, 255, 0.2), rgba(0, 255, 255, 0.2));
+            padding: clamp(1rem, 3vw, 2rem);
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.5);
+            backdrop-filter: blur(5px);
+            width: min(90%, 400px);
+        }
+        .rules-container h2 { font-size: clamp(1.8rem, 5vw, 2.5rem); margin-bottom: 1rem; color: #00ffff; text-shadow: 0 0 10px rgba(0, 255, 255, 0.7); }
+        .topic-container h2 { font-size: clamp(1.8rem, 5vw, 2.5rem); color: #ffcc00; }
+        .topic-detail { font-size: clamp(1.2rem, 3vw, 1.5rem); margin: 15px 0; color: #00ffcc; }
+        .rules-container ul { text-align: left; font-size: clamp(1rem, 2.5vw, 1.2rem); margin-bottom: 1.5rem; padding-left: 1.5rem; }
+        .rules-container li { margin-bottom: 0.5rem; }
+        .name-container input {
+            padding: 0.8rem;
+            font-size: clamp(1rem, 2.5vw, 1.2rem);
+            border-radius: 10px;
+            border: 2px solid #00ffff;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            outline: none;
+            width: min(80%, 200px);
+        }
+        button, .spin-btn, .proceed-btn, .lifeline-btn, .next-btn {
+            margin: 0.5rem;
+            padding: 0.8rem 1.5rem;
+            background: linear-gradient(45deg, #ff00ff, #00ffff);
+            color: #fff;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: clamp(0.9rem, 2vw, 1rem);
+            transition: all 0.3s ease;
+        }
+        button:hover { transform: scale(1.05); box-shadow: 0 0 20px rgba(0, 255, 255, 0.8); }
+        .quiz-container {
+            position: relative;
+            background: rgba(255, 255, 255, 0.15);
+            padding: clamp(1.5rem, 4vw, 2.5rem);
+            border-radius: 25px;
+            box-shadow: 0 0 40px rgba(255, 0, 255, 0.5);
+            width: min(90%, 750px);
+            animation: slideIn 1s ease;
+            backdrop-filter: blur(8px);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+        @keyframes slideIn { from { transform: translateY(150px) rotateX(20deg); opacity: 0; } to { transform: translateY(0) rotateX(0); opacity: 1; } }
+        .youtube-link, .subscribe-link { text-align: center; margin-bottom: 1.5rem; font-size: clamp(1.2rem, 3vw, 1.6rem); color: #ffcc00; text-decoration: none; transition: all 0.3s ease; display: inline-block; }
+        .youtube-link:hover, .subscribe-link:hover { color: #00ffff; transform: scale(1.1); }
+        .headline { font-size: clamp(1.8rem, 5vw, 2.8rem); text-align: center; margin-bottom: 1rem; color: #00FF00; text-shadow: 0 0 15px rgba(0, 255, 0, 0.7); }
+        .progress-container { margin: 1rem auto; width: 80%; background: rgba(255, 255, 255, 0.1); border-radius: 10px; overflow: hidden; box-shadow: 0 0 15px rgba(0, 255, 255, 0.5); }
+        .progress-bar { height: 20px; background: linear-gradient(90deg, #ff00ff, #00ffff); width: 0%; transition: width 0.5s ease; }
+        .progress-text, .score-container { text-align: center; margin: 0.5rem 0; font-size: clamp(1rem, 2.5vw, 1.2rem); color: #fff; text-shadow: 0 0 5px #00ffff; }
+        .timer-container { display: flex; justify-content: center; margin-bottom: 1.5rem; }
+        .timer { width: 60px; height: 60px; border: 5px solid #ffcc00; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: clamp(1.2rem, 3vw, 1.5rem); color: #fff; }
+        .timer.low { animation: pulseTimer 0.5s infinite; }
+        @keyframes pulseTimer { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        .question { font-size: clamp(1.5rem, 4vw, 2rem); margin-bottom: 2rem; font-weight: 700; color: #FFFF00; text-shadow: 0 0 8px rgba(255, 255, 0, 0.5); }
+        .question.bonus { color: #FFAA00; text-shadow: 0 0 8px rgba(255, 170, 0, 0.7); }
+        .question.revision { color: #00FFFF; text-shadow: 0 0 8px rgba(0, 255, 255, 0.7); }
+        .options { display: flex; flex-direction: column; gap: 1.2rem; }
+        .option { padding: 1.2rem; background: rgba(255, 255, 255, 0.2); border-radius: 15px; cursor: pointer; transition: all 0.4s ease; border: 3px solid #00ffff; font-size: clamp(1rem, 2.5vw, 1.2rem); color: #fff; }
+        .option:hover { transform: translateX(15px) scale(1.1); background: rgba(0, 255, 255, 0.4); box-shadow: 0 0 20px rgba(0, 255, 255, 0.7); }
+        .option.correct { background: #00ff00; border-color: #00cc00; box-shadow: 0 0 20px #00ff00; }
+        .option.wrong { background: #ff3333; border-color: #cc0000; box-shadow: 0 0 20px #ff3333; }
+        .lifeline-container { display: flex; justify-content: center; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+        .lifeline-btn:disabled { opacity: 0.5; cursor: not-allowed; filter: blur(2px); }
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.8); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .modal.show { display: flex; }
+        .modal-content { background: linear-gradient(135deg, rgba(255, 0, 255, 0.3), rgba(0, 255, 255, 0.3)); padding: clamp(1rem, 3vw, 2rem); border-radius: 15px; text-align: center; box-shadow: 0 0 30px rgba(0, 255, 255, 0.5); width: min(90%, 500px); }
+        .description, .motivational-quote { margin-top: 1.5rem; padding: 1.2rem; background: rgba(255, 255, 255, 0.2); border-radius: 15px; font-size: clamp(0.9rem, 2.5vw, 1.1rem); color: #fff; display: none; }
+        .time-up { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(255, 0, 0, 0.85); padding: 1.5rem; border-radius: 15px; font-size: clamp(1.5rem, 4vw, 2rem); color: #fff; display: none; z-index: 10; }
+        .next-btn, .play-another-btn { margin: 1rem auto; padding: 1rem 2rem; background: linear-gradient(45deg, #ff00ff, #00ffff); color: #fff; border: none; border-radius: 30px; cursor: pointer; font-size: clamp(1rem, 2.5vw, 1.3rem); display: block; }
+        .play-another-btn { background: linear-gradient(45deg, #00ff00, #66ff66); text-decoration: none; text-align: center; }
+        .result, .congrats-message { text-align: center; font-size: clamp(1.2rem, 3vw, 1.8rem); color: #fff; margin: 1.5rem 0; }
+        .quote { font-style: italic; color: #ffcc00; margin-top: 1.5rem; font-size: clamp(1rem, 2.5vw, 1.4rem); text-align: center; }
+        .spin-container { flex-direction: column; text-align: center; }
+        .spin-content { display: flex; flex-direction: column; align-items: center; }
+        .wheel { width: min(300px, 80vw); height: min(300px, 80vw); border-radius: 50%; position: relative; overflow: hidden; border: 6px solid #e0e0e0; background: conic-gradient(#ff4444 0% 20%, #44ff44 20% 40%, #4444ff 40% 60%, #ffaa44 60% 80%, #aa44ff 80% 100%); transition: transform 4s cubic-bezier(0.25, 0.1, 0.25, 1); }
+        .wheel::before { content: ''; position: absolute; top: -30px; left: 50%; transform: translateX(-50%); border: 30px solid transparent; border-bottom-color: #e0e0e0; }
+        .wheel-label span { position: absolute; font-size: clamp(0.7rem, 2vw, 0.9rem); font-weight: bold; color: #fff; transform: rotate(var(--angle)) translate(120px) rotate(90deg); text-align: center; width: 80px; }
+        .spin-result { margin: 1rem 0; font-size: clamp(1.2rem, 3vw, 1.5rem); color: #00ffff; min-height: 2rem; }
+        .footer { text-align: center; font-size: clamp(0.7rem, 1.5vw, 0.8rem); color: #fff; margin-top: 2rem; opacity: 0.7; }
+        .share-card { background: linear-gradient(145deg, #1e1a4a, #2a0e4a); border-radius: 28px; padding: 20px; text-align: center; margin: 20px 0; border: 2px solid gold; }
+    </style>
+</head>
+<body>
+    <canvas id="stars"></canvas>
+    <canvas id="particles"></canvas>
+    <div class="intro"><div class="intro-text">Ganesh Dai Academy</div><div class="day-one-badge">🔥 DAY 7 - SCHOLARSHIP CHALLENGE 🔥</div></div>
+    <div class="rules-prompt" id="rulesPrompt"><div class="rules-container"><h2>Welcome to the Challenge!</h2><ul><li>Spin the wheel - NEW: Double Points or Extra Time (No more "No Quiz"!)</li><li>Regular questions: 1 point, Bonus: 5 points!</li><li>Lifelines (50-50, Poll, Phone) - EACH CAN BE USED ONLY ONCE THROUGHOUT THE ENTIRE QUIZ</li><li>Revision phase: NO TIMER, get 2 correct in a row to win!</li><li>Earn power-ups randomly: +5 seconds or Double Points for next question</li><li>Subscribe to our YouTube channel to start</li></ul><button onclick="showNamePrompt()">Start Playing</button></div></div>
+    <div class="name-prompt" id="namePrompt"><div class="name-container"><h2>What's Your Name?</h2><input type="text" id="playerName" placeholder="Enter your name" maxlength="20"><button onclick="validateName()">Next</button></div></div>
+    <div class="sound-prompt" id="soundPrompt"><div class="sound-container"><h2>Choose Your Experience</h2><button onclick="startQuiz(true)">Play with Sound</button><button onclick="startQuiz(false)">Play without Sound</button></div></div>
+    <div class="topic-prompt" id="topicPrompt"><div class="topic-container"><h2>📖 TODAY'S QUIZ</h2><div class="topic-detail">📚 ENGLISH</div><div class="topic-detail">📚 Science</div><div style="margin: 15px 0; font-size:1rem;">Get ready for Day 7!</div><button onclick="closeTopicAndShowSpin()">Continue →</button></div></div>
+    <div class="spin-container" id="spinWheel"><div class="spin-content"><div class="wheel" id="wheel"><div class="wheel-label"><span style="--angle:0deg;">Double Points</span><span style="--angle:72deg;">Extra Time</span><span style="--angle:144deg;">1 Bonus</span><span style="--angle:216deg;">2 Bonus</span><span style="--angle:288deg;">Simple Quiz</span></div></div><button class="spin-btn" id="spinBtn">Spin!</button><div class="spin-result" id="spinResult"></div><button class="proceed-btn" id="proceedBtn" style="display:none">Proceed</button></div></div>
+    <div class="subscribe-prompt" id="subscribePrompt"><div class="subscribe-container"><h2>Subscribe to Continue!</h2><p>Please subscribe to our YouTube channel to start the quiz.</p><a href="https://www.youtube.com/@Genz-Sir" target="_blank" class="youtube-link">Subscribe Now</a><button onclick="startQuizAfterSubscribe()">I've Subscribed</button></div></div>
+    <div class="quiz-container" id="quizContainer" style="display:none;"></div>
+    <button id="globalSoundToggle" class="sound-toggle-btn">🔊 Sound ON</button>
+    
+    <script>
+        // ========== EDITABLE CONFIGURATION - CHANGE VALUES EASILY ==========
+        const EDITABLE_CONFIG = {
+            BONUS_POINTS: 5,              // Bonus questions now give 5 points
+            REGULAR_POINTS: 1,
+            BACKGROUND_MUSIC_VOLUME: 0.05, // Very subtle background music
+            DEFAULT_TIMER: 15,
+            POWERUP_CHANCE: 0.3,           // 30% chance to earn power-up on correct answer
+            EXTRA_TIME_SECONDS: 5,
+            DOUBLE_POINTS_MULTIPLIER: 2
+        };
+        const YT_LINK = "https://www.youtube.com/@Genz-Sir";
+        // ========== END EDITABLE CONFIGURATION ==========
+        
+        // Canvas animations
+        const starCanvas = document.getElementById('stars');
+        const starCtx = starCanvas.getContext('2d');
+        starCanvas.width = window.innerWidth;
+        starCanvas.height = window.innerHeight;
+        const stars = [];
+        for (let i = 0; i < 100; i++) { stars.push({ x: Math.random() * starCanvas.width, y: Math.random() * starCanvas.height, radius: Math.random() * 1.5 + 0.5, opacity: Math.random(), speed: Math.random() * 0.05 + 0.02 }); }
+        function drawStars() { starCtx.clearRect(0, 0, starCanvas.width, starCanvas.height); stars.forEach(star => { starCtx.beginPath(); starCtx.arc(star.x, star.y, star.radius, 0, Math.PI * 2); starCtx.fillStyle = `rgba(255, 255, 255, ${star.opacity})`; starCtx.fill(); star.opacity += star.speed; if (star.opacity > 1 || star.opacity < 0) star.speed *= -1; }); requestAnimationFrame(drawStars); } drawStars();
+        const particleCanvas = document.getElementById('particles');
+        const particleCtx = particleCanvas.getContext('2d');
+        particleCanvas.width = window.innerWidth;
+        particleCanvas.height = window.innerHeight;
+        const particleArray = [];
+        for (let i = 0; i < 50; i++) { particleArray.push({ x: Math.random() * particleCanvas.width, y: Math.random() * particleCanvas.height, radius: Math.random() * 4 + 1, speedX: Math.random() * 2 - 1, speedY: Math.random() * 2 - 1, color: `hsl(${Math.random() * 360}, 100%, 50%)` }); }
+        function drawParticles() { particleCtx.clearRect(0, 0, particleCanvas.width, particleCanvas.height); particleArray.forEach(particle => { particleCtx.beginPath(); particleCtx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2); particleCtx.fillStyle = particle.color; particleCtx.fill(); particle.x += particle.speedX; particle.y += particle.speedY; if (particle.x < 0 || particle.x > particleCanvas.width) particle.speedX *= -1; if (particle.y < 0 || particle.y > particleCanvas.height) particle.speedY *= -1; }); requestAnimationFrame(drawParticles); } drawParticles();
+        
+        // Audio elements creation
+        const audioHTML = `<audio id="backgroundMusic" loop src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"></audio><audio id="clickSound" src="https://www.myinstants.com/media/sounds/click.mp3"></audio><audio id="correctSound" src="https://www.myinstants.com/media/sounds/correct.mp3"></audio><audio id="wrongSound" src="https://www.myinstants.com/media/sounds/wrong.mp3"></audio><audio id="victorySound" src="https://www.myinstants.com/media/sounds/victory.mp3"></audio><audio id="spinSound" src="https://freesound.org/data/previews/145/145434_2514848-lq.mp3"></audio>`;
+        document.body.insertAdjacentHTML('beforeend', audioHTML);
+        const bgMusicNew = document.getElementById('backgroundMusic');
+        const clickAudioNew = document.getElementById('clickSound');
+        const correctAudioNew = document.getElementById('correctSound');
+        const wrongAudioNew = document.getElementById('wrongSound');
+        const victoryAudioNew = document.getElementById('victorySound');
+        const spinAudioNew = document.getElementById('spinSound');
+        if(bgMusicNew) bgMusicNew.volume = EDITABLE_CONFIG.BACKGROUND_MUSIC_VOLUME;
+        
+        // State variables
+        let soundEnabled = false;
+        let playerName = '';
+        let currentIndex = 0;
+        let userScore = 0;
+        let totalPossibleScore = 0;
+        let countdownTimer;
+        let pollChart = null;
+        let timePerQuestion = EDITABLE_CONFIG.DEFAULT_TIMER;
+        // LIFELINES: each can be used only ONCE throughout the entire quiz
+        let lifelinesUsed = { fifty: false, poll: false, phone: false };
+        let shuffledQuestions = [];
+        let revisionQuestions = [];
+        let isSpinning = false;
+        let spinOutcome = '';
+        let bonusQuestions = 0;
+        let isRevisionPhase = false;
+        let revisionIndex = 0;
+        let consecutiveCorrect = 0;
+        let playedQuestions = [];
+        let earnedPowerUp = null;
+        let hasShownCountdown = false;
+        
+        // DOM elements
+        const quizBox = document.getElementById('quizContainer');
+        let questionText, optionListDiv, answerDescription, motivationalQuote, timeUpBox, nextButton, timerDisplay, progressBar, progressText, scoreDisplay;
+        let fiftyBtn, pollBtn, phoneBtn;
+        
+        // New spin outcomes (No "No Quiz")
+        const SPIN_OUTCOMES = [
+            { name: 'Double Points Mode', probability: 0.25, effect: 'doublePoints' },
+            { name: 'Extra Time Mode', probability: 0.25, effect: 'extraTime' },
+            { name: '1 Bonus Question', probability: 0.20, degrees: 144 },
+            { name: '2 Bonus Questions', probability: 0.15, degrees: 216 },
+            { name: 'Simple Quiz', probability: 0.15, degrees: 288 }
+        ];
+        
+        // Question Bank
+        const questions = [
+           // Add these questions to your existing questions array
+
+{ subject: "English", question: "He leaned _______ the wall.", options: ["up", "in", "on", "against"], correct: "against", description: "'Lean against' means to rest or press your body on something for support. The preposition 'against' indicates physical contact with a vertical surface.", isBonus: false },
+{ subject: "English", question: "We must abide _______ the rules.", options: ["by", "for", "to", "in"], correct: "by", description: "The phrasal verb 'abide by' means to accept and follow a rule, decision, or instruction. It is always used with the preposition 'by'.", isBonus: false },
+{ subject: "English", question: "We are accustomed _______ eating early.", options: ["in", "on", "to", "for"], correct: "to", description: "The adjective 'accustomed' is followed by the preposition 'to' when referring to being familiar with or used to something.", isBonus: false },
+{ subject: "English", question: "I was angry _______ his conduct.", options: ["at", "with", "for", "on"], correct: "at", description: "We use 'angry at' when referring to a situation or someone's behavior/conduct. 'Angry with' is used for a person directly.", isBonus: false },
+{ subject: "English", question: "The building was constructed _______ 1953.", options: ["in", "at", "on", "by"], correct: "in", description: "The preposition 'in' is used with years. We say 'in 1953' when referring to the year something happened.", isBonus: false },
+{ subject: "English", question: "It is hot _______ summer and cold _______ winter.", options: ["during, in", "in, in", "on, on", "at, at"], correct: "in, in", description: "The preposition 'in' is used with seasons. We say 'in summer' and 'in winter' to indicate during those seasons.", isBonus: false },
+{ subject: "English", question: "The teacher praised the boy. (Change to passive)", options: ["The boy praised the teacher.", "The boy was being praised by the teacher.", "The boy was praised by the teacher.", "None of the above."], correct: "The boy was praised by the teacher.", description: "In passive voice, the object becomes the subject. Past simple 'praised' becomes 'was/were + past participle (praised)'.", isBonus: false },
+{ subject: "English", question: "The people will make him a leader. (Change to passive)", options: ["He will be made a leader.", "He will have been made a leader.", "He will make the people a leader.", "He will have made a leader."], correct: "He will be made a leader.", description: "With verbs like 'make' that have an object complement, the passive structure is: subject + will be + past participle + complement.", isBonus: false },
+{ subject: "English", question: "We admire the brave. (Change to passive)", options: ["The brave are admired.", "The brave are being admired.", "Both (a) and (b)", "None"], correct: "The brave are admired.", description: "Adjectives like 'the brave' (meaning brave people) act as nouns. Present simple passive: is/are + past participle.", isBonus: false },
+{ subject: "English", question: "Several new proposals _______ by the committee.", options: ["were passed", "was passed", "being passed", "is passed"], correct: "were passed", description: "Subject 'proposals' is plural, so use 'were' + past participle 'passed' in past simple passive voice.", isBonus: false },
+{ subject: "English", question: "She had never _______ by an insect.", options: ["be stung", "been stung", "was stung", "stung"], correct: "been stung", description: "Past perfect passive requires 'had been + past participle'. 'Stung' is the past participle of 'sting'.", isBonus: false },
+{ subject: "English", question: "The truck _______ on the wrong side of the road.", options: ["is parked", "are parked", "be parked", "none of them"], correct: "is parked", description: "Subject 'truck' is singular, so present simple passive 'is parked' is correct.", isBonus: false },
+{ subject: "Science", question: "Electric bulbs are filled with:", options: ["Argon", "Xenon", "Helium", "Krypton"], correct: "Argon", description: "Electric bulbs are filled with argon gas because it is inert and prevents the tungsten filament from oxidizing at high temperatures.", isBonus: false },
+{ subject: "Science", question: "Dry ice is:", options: ["Solid ice without any water", "Dry CO₂ at -78°C", "Dry SO₂ at -78°C", "Solid benzene"], correct: "Dry CO₂ at -78°C", description: "Dry ice is solid carbon dioxide (CO₂) that sublimes at -78.5°C, turning directly from solid to gas without becoming liquid.", isBonus: false },
+{ subject: "Science", question: "Which acid is found in vinegar?", options: ["Sulfuric acid", "Nitric acid", "Acetic acid", "Hydrochloric acid"], correct: "Acetic acid", description: "Vinegar contains 4-8% acetic acid (CH₃COOH), which gives it its characteristic sour taste and pungent smell.", isBonus: false },
+{ subject: "Science", question: "The chemical formula of baking soda is:", options: ["NaHCO₃", "Na₂CO₃", "CaCO₃", "MgCO₃"], correct: "NaHCO₃", description: "Baking soda is sodium bicarbonate (NaHCO₃), a white crystalline powder used in cooking as a leavening agent.", isBonus: false },
+{ subject: "Science", question: "Which element is found in all acids?", options: ["Oxygen", "Nitrogen", "Hydrogen", "Carbon"], correct: "Hydrogen", description: "All acids contain hydrogen (H⁺ ions) which are released when the acid dissolves in water, giving acids their characteristic properties.", isBonus: false },
+{ subject: "Science", question: "Gland producing growth hormone is:", options: ["Pituitary gland", "Thyroid gland", "Hypothalamus", "Adrenal gland"], correct: "Pituitary gland", description: "The anterior pituitary gland produces and secretes growth hormone (GH), which stimulates growth, cell reproduction, and regeneration.", isBonus: false },
+{ subject: "Science", question: "Which vitamin helps in healing wounds?", options: ["Vitamin A", "Vitamin B", "Vitamin C", "Vitamin D"], correct: "Vitamin C", description: "Vitamin C (ascorbic acid) is essential for collagen synthesis, which is crucial for wound healing, tissue repair, and skin health.", isBonus: false },
+{ subject: "Science", question: "Which disease is caused by mosquito bites?", options: ["Malaria", "Tuberculosis", "Typhoid", "Cholera"], correct: "Malaria", description: "Malaria is transmitted by the bite of infected female Anopheles mosquitoes carrying Plasmodium parasites.", isBonus: false },
+{ subject: "Science", question: "The function of chlorophyll in plants is to:", options: ["Transport water", "Absorb sunlight", "Store food", "Protect leaves"], correct: "Absorb sunlight", description: "Chlorophyll is the green pigment that absorbs light energy from the sun, converting it into chemical energy through photosynthesis.", isBonus: false },
+{ subject: "GK", question: "In which district is Turature Lake located?", options: ["Baglung", "Myagdi", "Parbat", "Kaski"], correct: "Baglung", description: "Turature Lake is a beautiful freshwater lake located in Baglung district of Nepal, known for its scenic beauty and religious significance.", isBonus: false },
+{ subject: "GK", question: "Which country is known as the Land of the Lilies?", options: ["France", "Canada", "Japan", "Italy"], correct: "France", description: "France is known as the 'Land of the Lilies' because the fleur-de-lis (lily flower) has been a symbol of the French monarchy for centuries.", isBonus: false },
+{ subject: "GK", question: "In which district is the Purnerava Palace located?", options: ["Rautahat", "Bara", "Parsa", "Sarlahi"], correct: "Rautahat", description: "Purnerava Palace is a historic palace located in Rautahat district of Nepal, known for its architectural significance.", isBonus: false },
+{ subject: "Science", question: "Which planet has a longer day than its year?", options: ["Mars", "Venus", "Mercury", "Jupiter"], correct: "Venus", description: "Venus takes 243 Earth days to rotate once (its day) but only 225 Earth days to orbit the sun (its year), so its day is longer than its year.", isBonus: false },
+{ subject: "GK", question: "Which district is known as the district of the seven lakes?", options: ["Rasuwa", "Dolakha", "Gorkha", "Kaski"], correct: "Kaski", description: "Kaski district is known for its seven beautiful lakes including Phewa Lake, Begnas Lake, and Rupa Lake, making it the 'district of seven lakes'.", isBonus: false },
+        ];
+        const bonusQuestionsBank = [
+            // Add these 4 bonus questions to your bonusQuestionsBank array
+
+{ subject: "Bonus Science", question: "Which layer of the atmosphere mainly helps in telecommunication?", options: ["Troposphere", "Stratosphere", "Mesosphere", "Ionosphere"], correct: "Ionosphere", description: "⭐ BONUS QUESTION! The ionosphere contains charged particles that reflect radio waves back to Earth, enabling long-distance communication. This makes it essential for global telecommunications, radio broadcasting, and GPS signals.", isBonus: true },
+
+{ subject: "Bonus Science", question: "What is the speed of sound in air at 0°C?", options: ["343 m/s", "331 m/s", "300 m/s", "350 m/s"], correct: "331 m/s", description: "⭐ BONUS QUESTION! The speed of sound in dry air at 0°C is exactly 331.3 meters per second. It increases by about 0.6 m/s for every 1°C rise in temperature, reaching 343 m/s at 20°C.", isBonus: true },
+
+{ subject: "Bonus GK", question: "Which district contains the northernmost point of Nepal?", options: ["Humla", "Dolpa", "Mustang", "Mugu"], correct: "Humla", description: "⭐ BONUS QUESTION! Humla district contains Nepal's northernmost point, bordering China's Tibet Autonomous Region. It is home to Mount Kailash and Lake Manasarovar, which are sacred to multiple religions.", isBonus: true },
+
+{ subject: "Bonus GK", question: "What does 'white gold' refer to in Nepal's context?", options: ["Cotton", "Hydropower", "Silk", "Wool"], correct: "Hydropower", description: "⭐ BONUS QUESTION! Hydropower is called 'white gold' because Nepal has over 6,000 rivers with an estimated potential of 83,000 MW of hydroelectricity. This clean energy represents Nepal's most valuable natural resource for economic development.", isBonus: true },
+        ];
+        
+        function shuffleArray(array) { for (let i = array.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [array[i], array[j]] = [array[j], array[i]]; } return array; }
+        function showNamePrompt() { document.getElementById('rulesPrompt').classList.remove('show'); document.getElementById('namePrompt').classList.add('show'); }
+        function validateName() { playerName = document.getElementById('playerName').value.trim(); if (playerName.length < 3) { alert('Please enter a name with at least 3 letters.'); return; } document.getElementById('namePrompt').classList.remove('show'); document.getElementById('soundPrompt').classList.add('show'); }
+        function startQuiz(enableSound) { soundEnabled = enableSound; const toggleBtn = document.getElementById('globalSoundToggle'); toggleBtn.innerHTML = soundEnabled ? "🔊 Sound ON" : "🔇 Sound OFF"; if(soundEnabled) { if(bgMusicNew) { bgMusicNew.muted = false; bgMusicNew.play().catch(e=>console.log); } } else { if(bgMusicNew) bgMusicNew.muted = true; } document.getElementById('soundPrompt').classList.remove('show'); document.getElementById('topicPrompt').classList.add('show'); }
+        function toggleSoundGlobal() { soundEnabled = !soundEnabled; const toggleBtn = document.getElementById('globalSoundToggle'); toggleBtn.innerHTML = soundEnabled ? "🔊 Sound ON" : "🔇 Sound OFF"; if(soundEnabled) { if(bgMusicNew) { bgMusicNew.muted = false; bgMusicNew.play().catch(e=>console.log); } } else { if(bgMusicNew) bgMusicNew.muted = true; } if(soundEnabled && clickAudioNew) clickAudioNew.play().catch(e=>console.log); }
+        document.getElementById('globalSoundToggle').addEventListener('click', toggleSoundGlobal);
+        function closeTopicAndShowSpin() { document.getElementById('topicPrompt').classList.remove('show'); document.getElementById('spinWheel').classList.add('show'); document.getElementById('spinBtn').onclick = spinWheel; document.getElementById('proceedBtn').onclick = proceedAfterSpin; }
+        
+        function spinWheel() { if (isSpinning) return; isSpinning = true; document.getElementById('spinBtn').disabled = true; if (soundEnabled && spinAudioNew) spinAudioNew.play().catch(e=>console.log); const rand = Math.random(); let cumulative = 0; const outcome = SPIN_OUTCOMES.find(o => { cumulative += o.probability; return rand < cumulative; }) || SPIN_OUTCOMES[0]; spinOutcome = outcome.name; const degrees = 360 * 5 + (outcome.degrees || 180); document.getElementById('wheel').style.transform = `rotate(${degrees}deg)`; setTimeout(() => { document.getElementById('spinResult').textContent = `You got: ${spinOutcome}!`; document.getElementById('proceedBtn').style.display = 'block'; isSpinning = false; }, 4000); }
+        
+        function proceedAfterSpin() { if (soundEnabled && clickAudioNew) clickAudioNew.play(); document.getElementById('spinWheel').classList.remove('show'); document.getElementById('subscribePrompt').classList.add('show'); }
+        
+        function startQuizAfterSubscribe() { if (soundEnabled && clickAudioNew) clickAudioNew.play(); if(soundEnabled && bgMusicNew) bgMusicNew.play().catch(e=>console.log); document.getElementById('subscribePrompt').classList.remove('show'); bonusQuestions = spinOutcome.includes('1 Bonus') ? 1 : spinOutcome.includes('2 Bonus') ? 2 : 0; const hasDoublePoints = spinOutcome.includes('Double Points'); const hasExtraTime = spinOutcome.includes('Extra Time'); if(hasDoublePoints) earnedPowerUp = { type: 'doublePoints' }; if(hasExtraTime) earnedPowerUp = { type: 'extraTime' }; let regularQs = shuffleArray([...questions.filter(q => !q.isBonus)]).slice(0, 28 - bonusQuestions); if (bonusQuestions > 0) { for (let i = 0; i < bonusQuestions; i++) { regularQs.push({ ...bonusQuestionsBank[i % bonusQuestionsBank.length], isBonus: true }); } } shuffledQuestions = shuffleArray(regularQs); totalPossibleScore = (shuffledQuestions.filter(q=>!q.isBonus).length * EDITABLE_CONFIG.REGULAR_POINTS) + (shuffledQuestions.filter(q=>q.isBonus).length * EDITABLE_CONFIG.BONUS_POINTS); initializeQuiz(); hasShownCountdown = false;
+            displayQuestionWithCountdown(); }
+        
+        function initializeQuiz() { document.getElementById('quizContainer').style.display = 'block'; quizBox.innerHTML = `<a href="${YT_LINK}" target="_blank" class="youtube-link">YouTube: @Genz-Sir</a><div class="headline">Ganesh Dai Academy - Scholarship Challenge</div><div class="progress-container"><div class="progress-bar" id="progressBar"></div></div><div class="progress-text" id="progressText">Question 1/${shuffledQuestions.length}</div><div class="score-container" id="scoreDisplay">Score: 0/${totalPossibleScore}</div><div class="lifeline-container"><button class="lifeline-btn" id="fiftyFifty">50-50</button><button class="lifeline-btn" id="audiencePoll">Audience Poll</button><button class="lifeline-btn" id="phoneFriend">Phone a Friend</button></div><div class="timer-container"><div class="timer" id="timer">15</div></div><div id="question" class="question"></div><div id="options" class="options"></div><div class="description" id="description"></div><div class="motivational-quote" id="motivationalQuote"></div><div class="time-up" id="timeUp">Time Up!<br>Correct Answer: <span id="correctAnswer"></span></div><button class="next-btn" id="nextBtn" style="display: none;">Next Question</button><div class="modal" id="pollModal"><div class="modal-content"><canvas id="pollChart" width="400" height="200"></canvas><button id="closePoll">Close</button></div></div><div class="modal" id="phoneModal"><div class="modal-content"><p>Calling: Ganesh</p><p id="phoneText"></p><button id="closePhone">Close</button></div></div><div class="footer">Made by Ganesh Dahal</div>`; 
+            questionText = document.getElementById('question'); optionListDiv = document.getElementById('options'); answerDescription = document.getElementById('description'); motivationalQuote = document.getElementById('motivationalQuote'); timeUpBox = document.getElementById('timeUp'); nextButton = document.getElementById('nextBtn'); timerDisplay = document.getElementById('timer'); progressBar = document.getElementById('progressBar'); progressText = document.getElementById('progressText'); scoreDisplay = document.getElementById('scoreDisplay'); fiftyBtn = document.getElementById('fiftyFifty'); pollBtn = document.getElementById('audiencePoll'); phoneBtn = document.getElementById('phoneFriend');
+            nextButton.onclick = proceedToNext; 
+            fiftyBtn.onclick = () => useFiftyFifty();
+            pollBtn.onclick = () => useAudiencePoll();
+            phoneBtn.onclick = () => usePhoneFriend();
+            document.getElementById('closePoll').onclick = () => document.getElementById('pollModal').classList.remove('show');
+            document.getElementById('closePhone').onclick = () => document.getElementById('phoneModal').classList.remove('show');
+            updateLifelineButtons();
+        }
+        
+        function updateLifelineButtons() {
+            if(fiftyBtn) { fiftyBtn.disabled = lifelinesUsed.fifty; if(lifelinesUsed.fifty) fiftyBtn.style.opacity = '0.5'; }
+            if(pollBtn) { pollBtn.disabled = lifelinesUsed.poll; if(lifelinesUsed.poll) pollBtn.style.opacity = '0.5'; }
+            if(phoneBtn) { phoneBtn.disabled = lifelinesUsed.phone; if(lifelinesUsed.phone) phoneBtn.style.opacity = '0.5'; }
+        }
+        
+        async function countdownAnimation() { 
+            return new Promise(resolve => { 
+                let nums = [3,2,1]; 
+                let i = 0; 
+                let interval = setInterval(() => { 
+                    let overlay = document.createElement('div'); 
+                    overlay.className = 'countdown-overlay'; 
+                    overlay.innerText = nums[i]; 
+                    document.body.appendChild(overlay); 
+                    setTimeout(() => overlay.remove(), 500); 
+                    i++; 
+                    if(i >= nums.length) { 
+                        clearInterval(interval); 
+                        let goOverlay = document.createElement('div'); 
+                        goOverlay.className = 'countdown-overlay'; 
+                        goOverlay.innerText = 'GO!'; 
+                        document.body.appendChild(goOverlay); 
+                        setTimeout(() => goOverlay.remove(), 500);
+                        setTimeout(resolve, 600); 
+                    } 
+                }, 700); 
+            }); 
+        }
+        
+        async function displayQuestionWithCountdown() { 
+            if(!hasShownCountdown && !isRevisionPhase && currentIndex === 0) { 
+                await countdownAnimation(); 
+                hasShownCountdown = true; 
+            }
+            displayQuestion(); 
+        }
+        
+        function displayQuestion() { clearInterval(countdownTimer); timeUpBox.style.display = 'none'; if(pollChart) { pollChart.destroy(); pollChart = null; } let currentData; if(isRevisionPhase) { currentData = revisionQuestions[revisionIndex]; questionText.classList.add('revision'); timerDisplay.parentElement.style.display = 'none'; } else { timerDisplay.parentElement.style.display = 'flex'; let extraTime = (earnedPowerUp && earnedPowerUp.type === 'extraTime') ? EDITABLE_CONFIG.EXTRA_TIME_SECONDS : 0; timePerQuestion = EDITABLE_CONFIG.DEFAULT_TIMER + extraTime; if(extraTime > 0) { motivationalQuote.textContent = `⚡ POWER-UP ACTIVE: +${extraTime} seconds!`; motivationalQuote.style.display = 'block'; setTimeout(() => { if(motivationalQuote) motivationalQuote.style.display = 'none'; }, 2000); earnedPowerUp = null; } timerDisplay.textContent = timePerQuestion; currentData = shuffledQuestions[currentIndex]; questionText.classList.remove('revision', 'bonus'); if(currentData.isBonus) questionText.classList.add('bonus'); } questionText.textContent = (isRevisionPhase ? `[Revision - NO TIMER] ` : (currentData.isBonus ? `[⭐ BONUS ${EDITABLE_CONFIG.BONUS_POINTS} PTS] ` : ``)) + `${currentData.subject}: ${currentData.question}`; optionListDiv.innerHTML = ''; answerDescription.style.display = 'none'; motivationalQuote.style.display = 'none'; const shuffledOptions = shuffleArray([...currentData.options]); const labels = ['A', 'B', 'C', 'D']; shuffledOptions.forEach((opt, idx) => { let div = document.createElement('div'); div.className = 'option'; div.textContent = `${labels[idx]}. ${opt}`; div.dataset.option = opt; div.onclick = () => evaluateAnswer(opt); optionListDiv.appendChild(div); }); updateProgressAndScore(); nextButton.style.display = 'none'; // Update lifeline buttons based on usage
+            updateLifelineButtons();
+            // For bonus or revision questions, disable lifelines visually but keep them disabled
+            let isBonusOrRevision = (currentData.isBonus || isRevisionPhase);
+            if(isBonusOrRevision) { fiftyBtn.disabled = true; pollBtn.disabled = true; phoneBtn.disabled = true; }
+            if(!isRevisionPhase) startCountdown(); }
+        
+        function startCountdown() { let timeLeft = timePerQuestion; timerDisplay.textContent = timeLeft; countdownTimer = setInterval(() => { timeLeft--; timerDisplay.textContent = timeLeft; if(timeLeft <= 5) timerDisplay.classList.add('low'); if(timeLeft <= 0) { clearInterval(countdownTimer); showTimeUp(); } }, 1000); }
+        
+        function showTimeUp() { const currentData = isRevisionPhase ? revisionQuestions[revisionIndex] : shuffledQuestions[currentIndex]; const allOptions = optionListDiv.children; for(let opt of allOptions) { opt.style.pointerEvents = 'none'; if(opt.dataset.option === currentData.correct) opt.classList.add('correct'); } timeUpBox.innerHTML = `Time Up! Correct Answer: ${currentData.correct}`; timeUpBox.style.display = 'block'; answerDescription.textContent = currentData.description; answerDescription.style.display = 'block'; nextButton.style.display = 'block'; if(soundEnabled && wrongAudioNew) wrongAudioNew.play(); consecutiveCorrect = 0; }
+        
+        function evaluateAnswer(choice) { clearInterval(countdownTimer); const currentData = isRevisionPhase ? revisionQuestions[revisionIndex] : shuffledQuestions[currentIndex]; const allOptions = optionListDiv.children; let isCorrect = (choice === currentData.correct); for(let opt of allOptions) { opt.style.pointerEvents = 'none'; if(opt.dataset.option === currentData.correct) { opt.classList.add('correct'); gsap.to(opt, { scale: 1.1, duration: 0.3, yoyo: true, repeat: 1 }); } else if(opt.dataset.option === choice && !isCorrect) { opt.classList.add('wrong'); gsap.to(opt, { x: 10, duration: 0.1, yoyo: true, repeat: 5 }); } } if(isCorrect) { let flash = document.createElement('div'); flash.className = 'screen-flash flash-green'; document.body.appendChild(flash); setTimeout(() => flash.remove(), 300); for(let i=0;i<30;i++) { let p = document.createElement('div'); p.style.position = 'fixed'; p.style.left = Math.random() * window.innerWidth + 'px'; p.style.bottom = '0px'; p.style.width = '6px'; p.style.height = '12px'; p.style.background = 'lime'; p.style.borderRadius = '50%'; p.style.zIndex = '999'; document.body.appendChild(p); gsap.to(p, { y: -window.innerHeight, rotation: 360, duration: 1, ease: "power1.out", onComplete: () => p.remove() }); } let points = currentData.isBonus ? EDITABLE_CONFIG.BONUS_POINTS : EDITABLE_CONFIG.REGULAR_POINTS; if(earnedPowerUp && earnedPowerUp.type === 'doublePoints' && !isRevisionPhase) { points *= EDITABLE_CONFIG.DOUBLE_POINTS_MULTIPLIER; motivationalQuote.textContent = `🔥 DOUBLE POINTS! +${points} points!`; motivationalQuote.style.display = 'block'; setTimeout(() => { if(motivationalQuote) motivationalQuote.style.display = 'none'; }, 2000); earnedPowerUp = null; } if(!isRevisionPhase) userScore += points; playedQuestions.push(currentData); consecutiveCorrect++; if(soundEnabled && correctAudioNew) correctAudioNew.play(); const quotes = ["Excellent!", "Great job!", "You're on fire!", "Keep going!"]; motivationalQuote.textContent = quotes[Math.floor(Math.random()*quotes.length)]; motivationalQuote.style.display = 'block'; if(!isRevisionPhase && !currentData.isBonus && Math.random() < EDITABLE_CONFIG.POWERUP_CHANCE && !earnedPowerUp) { earnedPowerUp = { type: Math.random() < 0.5 ? 'extraTime' : 'doublePoints' }; motivationalQuote.innerHTML += ` 🎁 POWER-UP EARNED: ${earnedPowerUp.type === 'extraTime' ? '+5 seconds' : 'Double Points'} for next!`; } } else { let flashRed = document.createElement('div'); flashRed.className = 'screen-flash flash-red'; document.body.appendChild(flashRed); setTimeout(() => flashRed.remove(), 300); gsap.to('.quiz-container', { x: 6, duration: 0.05, repeat: 5, yoyo: true, onComplete: () => gsap.set('.quiz-container', { x: 0 }) }); consecutiveCorrect = 0; if(soundEnabled && wrongAudioNew) wrongAudioNew.play(); motivationalQuote.textContent = "❌ Wrong! Keep learning!"; motivationalQuote.style.display = 'block'; } answerDescription.textContent = currentData.description; answerDescription.style.display = 'block'; nextButton.style.display = 'block'; updateProgressAndScore(); }
+        
+        function updateProgressAndScore() { if(isRevisionPhase) { progressText.textContent = `Revision Question ${revisionIndex + 1}/3 (NO TIMER)`; scoreDisplay.textContent = `Score: ${userScore}/${totalPossibleScore}`; } else { const percent = ((currentIndex + 1) / shuffledQuestions.length) * 100; gsap.to(progressBar, { width: percent + '%', duration: 0.8 }); progressText.textContent = `Question ${currentIndex + 1}/${shuffledQuestions.length}`; scoreDisplay.textContent = `Score: ${userScore}/${totalPossibleScore}`; } }
+        
+        function proceedToNext() { if(isRevisionPhase) { revisionIndex++; if(consecutiveCorrect >= 2) { isRevisionPhase = false; displayResults(); } else if(revisionIndex < revisionQuestions.length) { displayQuestion(); } else { const extra = playedQuestions.filter(q => !revisionQuestions.some(r => r.question === q.question))[0]; if(extra) { revisionQuestions.push({ ...extra, isRevision: true }); displayQuestion(); } else { isRevisionPhase = false; displayResults(); } } } else { currentIndex++; if(currentIndex < shuffledQuestions.length) { displayQuestion(); } else { selectRevisionQuestions(); } } }
+        
+        function selectRevisionQuestions() { const available = playedQuestions.length >= 3 ? shuffleArray([...playedQuestions]).slice(0,3) : shuffleArray([...playedQuestions]); revisionQuestions = available.map(q => ({ ...q, isRevision: true })); revisionIndex = 0; isRevisionPhase = true; consecutiveCorrect = 0; displayQuestion(); }
+        
+        function useFiftyFifty() { if(!lifelinesUsed.fifty && !isRevisionPhase && shuffledQuestions[currentIndex] && !shuffledQuestions[currentIndex].isBonus) { lifelinesUsed.fifty = true; updateLifelineButtons(); if (soundEnabled && clickAudioNew) clickAudioNew.play(); const current = shuffledQuestions[currentIndex]; const opts = optionListDiv.children; let wrongs = Array.from(opts).filter(opt => opt.dataset.option !== current.correct); wrongs = shuffleArray(wrongs).slice(0,2); wrongs.forEach(opt => { gsap.to(opt, { opacity: 0, scale: 0, duration: 0.5 }); opt.style.pointerEvents = 'none'; }); } }
+        
+        function useAudiencePoll() { if(!lifelinesUsed.poll && !isRevisionPhase && shuffledQuestions[currentIndex] && !shuffledQuestions[currentIndex].isBonus) { lifelinesUsed.poll = true; updateLifelineButtons(); if(soundEnabled && clickAudioNew) clickAudioNew.play(); document.getElementById('pollModal').classList.add('show'); const ctx = document.getElementById('pollChart').getContext('2d'); const current = shuffledQuestions[currentIndex]; const opts = optionListDiv.children; const displayOpts = Array.from(opts).map(opt => opt.dataset.option); const correctIdx = displayOpts.indexOf(current.correct); const data = displayOpts.map((_,i) => i === correctIdx ? 65 : 35/(displayOpts.length-1)); if(pollChart) pollChart.destroy(); pollChart = new Chart(ctx, { type: 'bar', data: { labels: ['A','B','C','D'].slice(0,displayOpts.length), datasets: [{ label: 'Audience Votes (%)', data: data, backgroundColor: '#00ffff' }] } }); } }
+        
+        function usePhoneFriend() { if(!lifelinesUsed.phone && !isRevisionPhase && shuffledQuestions[currentIndex] && !shuffledQuestions[currentIndex].isBonus) { lifelinesUsed.phone = true; updateLifelineButtons(); if(soundEnabled && clickAudioNew) clickAudioNew.play(); document.getElementById('phoneModal').classList.add('show'); const current = shuffledQuestions[currentIndex]; document.getElementById('phoneText').innerHTML = `Personally, I think the answer might be ${current.correct}.`; } }
+        
+        function displayResults() { if(soundEnabled && consecutiveCorrect >= 2 && victoryAudioNew) victoryAudioNew.play(); const isWinner = consecutiveCorrect >= 2; quizBox.innerHTML = `<a href="${YT_LINK}" target="_blank" class="youtube-link">YouTube: @Genz-Sir</a><div class="headline">${isWinner ? 'Congratulations' : 'Nice Try'}, ${playerName}!</div><div class="share-card" id="scorecardShare"><h3>🏆 Scholarship Scorecard 🏆</h3><p><strong>${playerName}</strong></p><p>Score: ${userScore}/${totalPossibleScore} (${((userScore/totalPossibleScore)*100).toFixed(1)}%)</p><p>${isWinner ? '⭐ SCHOLARSHIP WINNER! ⭐' : '📚 Keep Learning!'}</p><p style="font-size:12px">Ganesh Dai Academy</p></div><div class="congrats-message">${isWinner ? 'You passed the revision phase! Claim your scholarship!' : 'You didn\'t pass the revision phase. Try again!'}</div><div class="quote">"Knowledge is power. Keep learning!"</div><button id="shareScoreBtn" class="next-btn">📸 Share Scorecard (Download Image)</button><a href="https://ganeshdahal-hue.github.io/todayquiz/" class="play-another-btn" target="_blank">Play Another</a><div class="footer">Made by Ganesh Dahal</div>`; document.getElementById('shareScoreBtn')?.addEventListener('click', async () => { const element = document.getElementById('scorecardShare'); const canvas = await html2canvas(element); const link = document.createElement('a'); link.download = 'scholarship_scorecard.png'; link.href = canvas.toDataURL(); link.click(); if(soundEnabled && clickAudioNew) clickAudioNew.play(); }); if(isWinner) confetti({ particleCount: 300, spread: 100, origin: { y: 0.6 } }); }
+        
+        setTimeout(() => { document.getElementById('rulesPrompt').classList.add('show'); }, 4500);
+    </script>
+</body>
+</html>
